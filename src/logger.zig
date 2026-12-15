@@ -55,7 +55,13 @@ pub const Logger = struct {
         self.out.flush() catch {};
     }
 
-    pub fn write(self: *@This(), level: Level, stage: Stage, comptime fmt: []const u8, args: anytype) !void {
+    pub fn write(
+        self: *@This(),
+        level: Level,
+        stage: Stage,
+        comptime fmt: []const u8,
+        args: anytype,
+    ) !void {
         const now = Io.Timestamp.now(self.io, .real);
         const secs: u64 = @intCast(@max(now.toSeconds(), 0));
 
@@ -65,7 +71,7 @@ pub const Logger = struct {
         const ds = es.getDaySeconds();
 
         try self.out.print(
-            "{s} [{s}] {d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}Z\n  └─ ",
+            "{s} [{s}] {d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}Z\n",
             .{
                 level.label(),
                 @tagName(stage),
@@ -77,7 +83,20 @@ pub const Logger = struct {
                 ds.getSecondsIntoMinute(),
             },
         );
-        try self.out.print(fmt, args);
-        try self.out.writeByte('\n');
+
+        var buffer: [4096]u8 = undefined;
+        const message = try std.fmt.bufPrint(&buffer, fmt, args);
+
+        var lines = std.mem.splitScalar(u8, message, '\n');
+        var first = true;
+
+        while (lines.next()) |line| {
+            if (first) {
+                try self.out.print("  └─ {s}\n", .{line});
+                first = false;
+            } else {
+                try self.out.print("     {s}\n", .{line});
+            }
+        }
     }
 }; //Logger
