@@ -22,7 +22,7 @@ pub const Level = struct {
     }
 };
 
-pub const Stage = enum { main, walker, checker, arbiter, reporter, informer, logger };
+pub const Stage = enum { Main, Walker, Checker, Arbiter, Reporter, Informer, Logger };
 
 pub const Logger = struct {
     io: Io,
@@ -39,16 +39,16 @@ pub const Logger = struct {
     }
 
     pub fn debug(self: *@This(), stage: Stage, comptime fmt: []const u8, args: anytype) void {
-        self.log(.{.level = .debug}, stage, fmt, args);
+        self.log(.{ .level = .debug }, stage, fmt, args);
     }
     pub fn info(self: *@This(), stage: Stage, comptime fmt: []const u8, args: anytype) void {
-        self.log(.{.level = .info}, stage, fmt, args);
+        self.log(.{ .level = .info }, stage, fmt, args);
     }
     pub fn warn(self: *@This(), stage: Stage, comptime fmt: []const u8, args: anytype) void {
-        self.log(.{.level = .warn}, stage, fmt, args);
+        self.log(.{ .level = .warn }, stage, fmt, args);
     }
     pub fn err(self: *@This(), stage: Stage, comptime fmt: []const u8, args: anytype) void {
-        self.log(.{.level = .err}, stage, fmt, args);
+        self.log(.{ .level = .err }, stage, fmt, args);
     }
 
     pub fn flush(self: *@This()) void {
@@ -65,16 +65,16 @@ pub const Logger = struct {
         const ds = es.getDaySeconds();
 
         try self.out.print(
-            "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}Z {s} [{s}] ",
+            "{s} [{s}] {d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}Z\n  └─ ",
             .{
+                level.label(),
+                @tagName(stage),
                 day.year,
                 md.month.numeric(),
                 md.day_index + 1,
                 ds.getHoursIntoDay(),
                 ds.getMinutesIntoHour(),
                 ds.getSecondsIntoMinute(),
-                level.label(),
-                @tagName(stage),
             },
         );
         try self.out.print(fmt, args);
